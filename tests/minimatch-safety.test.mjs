@@ -34,20 +34,28 @@ test("legacy ESLint consumers retain their callable minimatch interface", () => 
   assert.equal(legacy("app/page.js", "app/*.tsx"), false);
 });
 
-test("level-two glob preprocessing bounds amplification and skips quadratic deduplication", () => {
+test("level-two glob preprocessing rejects amplification and deduplicates safely", () => {
   // Contain regressions in a memory- and time-bounded process.
   const child = spawnSync(process.execPath, ["--max-old-space-size=128", "-e", `
     const assert = require('node:assert/strict');
     const { createRequire } = require('node:module');
     const parserRequire = createRequire(require.resolve('@typescript-eslint/typescript-estree'));
     const { Minimatch } = parserRequire('minimatch');
-    const matcher = new Minimatch('**/../a/b/'.repeat(20) + '*.ts', {
-      optimizationLevel: 2, braceExpandMax: 32,
-    });
-    assert.ok(matcher.globParts.length <= 32);
+    const options = { optimizationLevel: 2, braceExpandMax: 32 };
+    // Patched versions fail closed rather than silently truncating expansions.
+    assert.throws(
+      () => new Minimatch('**/../a/b/'.repeat(20) + '*.ts', options),
+      { name: 'RangeError', message: /too many patterns/ }
+    );
+    const matcher = new Minimatch('app/**/*.tsx', options);
+    assert.equal(matcher.match('app/page.tsx'), true);
+    assert.equal(matcher.match('app/page.js'), false);
     const large = Array.from({ length: 1001 }, (_, index) => ['dir' + index, '*.ts']);
-    matcher.partsMatch = () => { throw new Error('Quadratic comparison should be skipped'); };
-    assert.equal(matcher.secondPhasePreProcess(large), large);
+    assert.deepEqual(matcher.secondPhasePreProcess([...large, large[0]]), large);
+    assert.deepEqual(
+      matcher.secondPhasePreProcess([['dir', '*'], ['dir', 'file.ts']]),
+      [['dir', '*']]
+    );
   `], { timeout: 10_000, maxBuffer: 65_536, encoding: "utf8" });
   assert.equal(child.error, undefined, child.error?.message);
   assert.equal(child.signal, null, `Child terminated with ${child.signal}`);
