@@ -48,6 +48,7 @@ def test_async_event_loops_are_explicitly_isolated(kind: str) -> None:
         ("services/fetcher/Cargo.lock", "url", (2, 5, 9)),
         ("services/fetcher/Cargo.lock", "rustix", (1, 1, 6)),
         ("services/fetcher/Cargo.lock", "quinn-udp", (0, 5, 16)),
+        ("services/fetcher/Cargo.lock", "serde_json", (1, 0, 157)),
     ],
 )
 def test_locked_dependencies_preserve_security_fixes(

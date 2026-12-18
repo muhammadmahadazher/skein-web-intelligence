@@ -8,11 +8,22 @@ const parserRequire = createRequire(require.resolve("@typescript-eslint/typescri
 
 test("TypeScript parser resolves patched minimatch with working glob semantics", () => {
   const [major, minor, patch] = parserRequire("minimatch/package.json").version.split(".").map(Number);
-  assert.ok(major > 11 || (major === 11 && (minor > 0 || patch >= 1)));
+  assert.ok(major > 11 || (major === 11 && (minor > 0 || patch >= 10)));
   const { minimatch } = parserRequire("minimatch");
   assert.equal(minimatch("app/page.tsx", "app/**/*.tsx"), true);
   assert.equal(minimatch("app/page.js", "app/**/*.tsx"), false);
   assert.equal(minimatch("app/page.tsx", "app/*.{ts,tsx}"), true);
+});
+
+test("escaping leading negation and comment markers matches literal names", () => {
+  const { escape, minimatch } = parserRequire("minimatch");
+  for (const literal of ["!secret.txt", "#notes.md"]) {
+    for (const options of [{}, { windowsPathsNoEscape: true }]) {
+      const pattern = escape(literal, options);
+      assert.equal(minimatch(literal, pattern, options), true);
+      assert.equal(minimatch("unrelated.txt", pattern, options), false);
+    }
+  }
 });
 
 test("legacy ESLint consumers retain their callable minimatch interface", () => {
