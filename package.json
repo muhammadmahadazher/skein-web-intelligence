@@ -55,11 +55,11 @@
     "brace-expansion-core": "npm:brace-expansion@5.0.12",
     "braces": "file:tools/braces-safe",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.3",
     "react-server-dom-webpack": "19.3.1",
     "typescript": "6.0.3",
-    "vinext": "1.4.8",
-    "vite": "8.4.2"
+    "vinext": "1.4.9",
+    "vite": "8.4.4"
   },
   "type": "module",
   "overrides": {
